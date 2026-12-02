@@ -24,7 +24,7 @@
   <form class="slip" id="form" novalidate>
     <div class="stamp" aria-hidden="true">年末<br>聚餐</div>
     <h2>點餐</h2>
-    <p class="sub">每人選一份套餐，套餐內的必選項目各選一項，可另外加點。送出後仍可回來修改。</p>
+    <p class="sub">每人選一份套餐，套餐內的必選項目各選一項，可另外加點；飲料每人可點一杯。送出後仍可回來修改。</p>
 
     <fieldset>
       <label class="f" for="name">姓名 <span class="req">*</span></label><input type="text" id="name" autocomplete="name" required>
@@ -36,6 +36,12 @@
     </fieldset>
 
     <div id="groups"></div>
+
+    <fieldset id="drinkbox">
+      <label class="f" for="drink">飲料 <small class="hint" id="shop"></small></label>
+      <select id="drink"></select>
+      <div id="drinkopts"></div>
+    </fieldset>
 
     <fieldset>
       <label class="f" for="memo">備註</label>
@@ -69,7 +75,34 @@ function drawGroups(picks={},a={}){
     c.adds.map((o,i)=>`<div class="qty${adds[o.n]?' on':''}" data-i="${i}"><span class="n">${o.n}</span><span class="p">+${o.p}</span><span class="step"><button type="button" data-d="-1" aria-label="減少${o.n}">−</button><output>${adds[o.n]||0}</output><button type="button" data-d="1" aria-label="增加${o.n}">+</button></span></div>`).join('')+'</div></fieldset>':'');
   calc();
 }
-function picksNow(){const c=comboOf(cur),r={};if(!c)return r;c.groups.forEach((g,gi)=>{const v=document.querySelector(`input[name=g${gi}]:checked`)?.value;if(v)r[g.t]=v});return r}
+function picksNow(){const c=comboOf(cur),r={};if(c)c.groups.forEach((g,gi)=>{const v=document.querySelector(`input[name=g${gi}]:checked`)?.value;if(v)r[g.t]=v});return {...r,...drinkNow()}}
+
+// ===== 飲料 =====
+$('#shop').textContent=SHOP+'・每人最多一杯，可不點';
+$('#drink').innerHTML='<option value="">不點飲料</option>'+DRINKS.map(g=>`<optgroup label="${esc(g.t)}">`+g.items.map(d=>`<option value="${esc(d.n)}">${esc(d.n)}${d.note?'（'+esc(d.note)+'）':''}　${d.p} 元</option>`).join('')+'</optgroup>').join('');
+const chip=(name,v,checked,extra='',dis=false)=>`<label class="opt"><input type="${name==='top'?'checkbox':'radio'}" name="${name}" value="${esc(v)}"${checked?' checked':''}${dis?' disabled':''}><span class="n">${esc(v)}</span>${extra}</label>`;
+function drawDrink(pk={}){
+  const d=drinkOf($('#drink').value);
+  if(!d){$('#drinkopts').innerHTML='';calc();return}
+  const ice=iceOpts(d),sug=sugarOpts(d),hot=pk['冰量']===HOT,tops=topsOf(pk);
+  const fixed=[d.ice==='fixed'&&'冰量',d.sugar==='fixed'&&'甜度'].filter(Boolean);
+  $('#drinkopts').innerHTML=
+    (ice.length?`<div class="grp">冰量 <span class="req">*</span></div><div class="chips">`+ice.map(v=>chip('ice',v,pk['冰量']===v)).join('')+'</div>':'')
+   +(sug.length?`<div class="grp">甜度 <span class="req">*</span>${d.sugar==='two'?'・這款只有正常甜或五分甜（半糖）':''}</div><div class="chips">`+sug.map(v=>chip('sugar',v,pk['甜度']===v)).join('')+'</div>':'')
+   +(fixed.length?`<p class="grp">這款${fixed.join('、')}由店家固定，不用選。</p>`:'')
+   +`<div class="grp">加料<small>・可複選${hot?'・熱飲只能加草仔粿、琥珀粉圓':''}</small></div><div class="chips">`+TOPS.map(t=>chip('top',t.n,tops.includes(t.n)&&(!hot||t.hot),`<span class="p">+${t.p}</span>`,hot&&!t.hot)).join('')+'</div>';
+  calc();
+}
+function drinkNow(){
+  const d=drinkOf($('#drink').value);if(!d)return {};
+  const v=n=>document.querySelector(`#drinkopts input[name=${n}]:checked`)?.value||'';
+  const tops=[...document.querySelectorAll('#drinkopts input[name=top]:checked')].map(i=>i.value);
+  const r={'飲料':d.n,'冰量':d.ice==='fixed'?FIXED:v('ice'),'甜度':d.sugar==='fixed'?FIXED:v('sugar')};
+  if(tops.length)r['加料']=tops.join('、');
+  return r;
+}
+$('#drink').addEventListener('change',()=>{const pk=drinkNow();drawDrink({'冰量':pk['冰量'],'甜度':pk['甜度'],'加料':pk['加料']})});
+$('#drinkopts').addEventListener('change',e=>{if(e.target.name==='ice')drawDrink(drinkNow());else calc()});
 function calc(){$('#extra').textContent=money(priceOf(cur,picksNow(),adds))}
 const msg=(t,k)=>{const m=$('#msg');m.textContent=t;m.className='msg '+(k||'')};
 
@@ -89,6 +122,7 @@ function fill(o){
   cur=comboOf(o.combo)?o.combo:null;
   document.querySelectorAll('input[name=combo]').forEach(i=>i.checked=i.value===cur);
   drawGroups(o.picks||{},o.adds||{});
+  $('#drink').value=drinkOf((o.picks||{})['飲料'])?o.picks['飲料']:'';drawDrink(o.picks||{});
 }
 function setMode(has){$('#submit').textContent=has?'更新訂單':'送出訂單';const b=$('#cancel');b.hidden=!has;b.dataset.sure='';b.textContent='取消我的訂單'}
 
@@ -111,13 +145,14 @@ $('#form').addEventListener('submit',async e=>{
   if(!c)return msg('請選擇套餐。','err');
   const miss=c.groups.find(g=>!picks[g.t]);
   if(miss)return msg(`請選擇「${miss.t}」。`,'err');
+  if(picks['飲料']){if(!picks['冰量'])return msg('請選擇飲料的冰量。','err');if(!picks['甜度'])return msg('請選擇飲料的甜度。','err')}
   if(!READY)return msg('尚未設定後端網址，無法送出。','err');
   const btn=$('#submit');
   // 姓名已被別人用過：再按一次才覆蓋
   if(name!==me&&rows.some(r=>r.name===name)&&btn.dataset.sure!==name){btn.dataset.sure=name;return msg(`「${name}」已經有訂單了，再按一次會覆蓋那張。`,'err')}
   btn.dataset.sure='';
   const r={name,combo:cur,picks,adds:{...adds},memo:$('#memo').value.trim().slice(0,200)};
-  const data={...r,comboName:c.n,content:contentOf(r),addsText:addsText(r.adds),amount:priceOf(cur,picks,r.adds)};
+  const data={...r,comboName:c.n,content:contentOf(r)+(picks['飲料']?'；飲料：'+drinkText(picks):''),addsText:addsText(r.adds),amount:priceOf(cur,picks,r.adds)};
   btn.disabled=true;msg('送出中…');
   try{
     const old=me&&me!==name?me:'';

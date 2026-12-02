@@ -86,3 +86,9 @@ a{color:var(--red);font-weight:700;text-underline-offset:3px}
 .top a{color:#ffd98a}
 .back{display:inline-block;margin-bottom:12px;font-size:15px}
 .updated{font-size:13px;color:var(--mute);margin:-8px 0 18px}
+select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px;min-height:46px}
+select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hint{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+#drinkopts .grp{margin:16px 0 8px}#drinkopts .grp small{font-size:13px}
+.chips .opt .p{margin-left:6px}
+.opt:has(input:disabled){opacity:.45;cursor:not-allowed}
