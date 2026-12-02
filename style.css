@@ -92,3 +92,4 @@ select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #drinkopts .grp{margin:16px 0 8px}#drinkopts .grp small{font-size:13px}
 .chips .opt .p{margin-left:6px}
 .opt:has(input:disabled){opacity:.45;cursor:not-allowed}
+.left{font-size:14px;margin-left:4px}.left.over{color:var(--red);font-weight:700}
