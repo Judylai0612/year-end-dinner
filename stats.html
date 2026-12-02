@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202c">
+<link rel="stylesheet" href="style.css?v=20261202d">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -21,7 +21,7 @@
   </div>
 </header>
 
-<section class="band tally" aria-labelledby="th">
+<section class="band tally wide" aria-labelledby="th">
   <h2 id="th">目前統計</h2>
   <p class="sum">已填單 <b id="total">0</b> 人</p>
   <p class="updated" id="updated" aria-live="polite"></p>
@@ -30,14 +30,14 @@
   <p class="updated">相同品項與甜度冰量合併計算，可以直接照這張跟店家訂。</p>
   <table class="stack" id="drinks"><thead><tr><th>飲料</th><th>杯數</th><th>小計</th></tr></thead><tbody id="dlist"></tbody></table>
   <h2 style="margin-top:36px">訂單明細</h2>
-  <table class="stack">
+  <table class="stack orders">
     <thead><tr><th>姓名</th><th>套餐內容</th><th>加點</th><th>飲料</th><th>金額</th><th>備註</th></tr></thead>
     <tbody id="list"><tr><td colspan="6" class="empty">載入中…</td></tr></tbody>
   </table>
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261202c"></script>
+<script src="menu.js?v=20261202d"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
