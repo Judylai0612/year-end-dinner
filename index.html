@@ -154,7 +154,7 @@ $('#form').addEventListener('submit',async e=>{
   if(name!==me&&rows.some(r=>r.name===name)&&btn.dataset.sure!==name){btn.dataset.sure=name;return msg(`「${name}」已經有訂單了，再按一次會覆蓋那張。`,'err')}
   btn.dataset.sure='';
   const r={name,combo:cur,picks,adds:{...adds},memo:$('#memo').value.trim().slice(0,200)};
-  const data={...r,comboName:c.n,content:contentOf(r)+(picks['飲料']?'；飲料：'+drinkText(picks):''),addsText:addsText(r.adds),amount:priceOf(cur,picks,r.adds)};
+  const data={...r,comboName:c.n,content:contentOf(r),drinkText:drinkText(picks),addsText:addsText(r.adds),amount:priceOf(cur,picks,r.adds)};
   btn.disabled=true;msg('送出中…');
   try{
     const old=me&&me!==name?me:'';

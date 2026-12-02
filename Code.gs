@@ -1,15 +1,28 @@
 // 年末聚餐訂餐 — Google Apps Script 後端
 // 訂單存在這個試算表的「訂單」工作表，一個姓名一列。
+// 欄位是依「第一列的標題」對應的：可以自己調整欄位順序，或另外加欄位（例如「已付款」），不會影響程式。
 // 要刪單：直接在試算表刪掉那一列。
 
 const SHEET = '訂單';
-const HEAD = ['姓名', '套餐', '套餐內容', '加點', '金額', '備註', '更新時間', 'combo', 'picks', 'adds'];
+const HEAD = ['姓名', '套餐', '套餐內容', '加點', '飲料', '金額', '備註', '更新時間', 'combo', 'picks', 'adds'];
 
+// 取得工作表；缺少的欄位會自動補上（插在前一個欄位的右邊）
 function sheet_() {
   const ss = SpreadsheetApp.getActive();
   let s = ss.getSheetByName(SHEET);
-  if (!s) { s = ss.insertSheet(SHEET); s.appendRow(HEAD); s.setFrozenRows(1); }
+  if (!s) { s = ss.insertSheet(SHEET); s.appendRow(HEAD); s.setFrozenRows(1); return s; }
+  const h = head_(s);
+  HEAD.forEach((name, i) => {
+    if (h.includes(name)) return;
+    const prev = i ? h.indexOf(HEAD[i - 1]) : -1;
+    if (prev >= 0) { s.insertColumnAfter(prev + 1); s.getRange(1, prev + 2).setValue(name); h.splice(prev + 1, 0, name); }
+    else { s.getRange(1, h.length + 1).setValue(name); h.push(name); }
+  });
   return s;
+}
+function head_(s) {
+  const n = s.getLastColumn();
+  return n ? s.getRange(1, 1, 1, n).getValues()[0].map(String) : [];
 }
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -18,19 +31,23 @@ function parse_(s) { try { return JSON.parse(s) || {}; } catch (e) { return {}; 
 function norm_(s) { return String(s || '').trim().replace(/\s+/g, ' ').slice(0, 40); }
 // 避免以 = + - @ 開頭的文字被試算表當成公式
 function txt_(s) { s = String(s == null ? '' : s); return /^[=+\-@]/.test(s) ? "'" + s : s; }
-function names_(s) {
+// 回傳 { 標題: 欄位索引 }、所有資料列
+function table_(s) {
+  const h = head_(s), col = {};
+  h.forEach((n, i) => { if (!(n in col)) col[n] = i; });
   const n = s.getLastRow() - 1;
-  return n > 0 ? s.getRange(2, 1, n, 1).getValues().map(r => String(r[0])) : [];
+  const rows = n > 0 ? s.getRange(2, 1, n, h.length).getValues() : [];
+  return { col, rows, width: h.length };
 }
 
 // 讀取所有訂單
 function doGet() {
-  const v = sheet_().getDataRange().getValues();
-  v.shift();
-  const rows = v.filter(r => r[0] !== '').map(r => ({
-    name: String(r[0]), combo: String(r[7]), picks: parse_(r[8]), adds: parse_(r[9]), memo: String(r[5])
+  const { col, rows } = table_(sheet_());
+  const list = rows.filter(r => r[col['姓名']] !== '').map(r => ({
+    name: String(r[col['姓名']]), combo: String(r[col.combo]), picks: parse_(r[col.picks]),
+    adds: parse_(r[col.adds]), memo: String(r[col['備註']])
   }));
-  return out_({ ok: true, rows });
+  return out_({ ok: true, rows: list });
 }
 
 // 送出／更新／取消
@@ -40,7 +57,8 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents);
     const s = sheet_();
-    const del = name => { const i = names_(s).indexOf(name); if (i >= 0) s.deleteRow(i + 2); };
+    const find = name => { const t = table_(s); return { t, i: t.rows.findIndex(r => String(r[t.col['姓名']]) === name) }; };
+    const del = name => { const { i } = find(name); if (i >= 0) s.deleteRow(i + 2); };
 
     if (b.action === 'delete') { const n = norm_(b.name); if (n) del(n); return out_({ ok: true }); }
     if (b.action !== 'save') return out_({ ok: false, error: 'action' });
@@ -50,10 +68,14 @@ function doPost(e) {
     const old = norm_(b.old);
     if (old && old !== name) del(old); // 改了姓名：刪掉舊的那張
 
-    const row = [txt_(name), d.comboName, d.content, d.addsText, Number(d.amount) || 0,
-      txt_(String(d.memo || '').slice(0, 200)), new Date(), d.combo,
-      JSON.stringify(d.picks || {}), JSON.stringify(d.adds || {})];
-    const i = names_(s).indexOf(name);
+    const val = {
+      '姓名': txt_(name), '套餐': d.comboName, '套餐內容': d.content, '加點': d.addsText, '飲料': d.drinkText || '',
+      '金額': Number(d.amount) || 0, '備註': txt_(String(d.memo || '').slice(0, 200)), '更新時間': new Date(),
+      combo: d.combo, picks: JSON.stringify(d.picks || {}), adds: JSON.stringify(d.adds || {})
+    };
+    const { t, i } = find(name);
+    const row = i >= 0 ? t.rows[i].slice() : new Array(t.width).fill(''); // 保留你自己加的欄位
+    Object.keys(val).forEach(k => { row[t.col[k]] = val[k]; });
     if (i >= 0) s.getRange(i + 2, 1, 1, row.length).setValues([row]);
     else s.appendRow(row);
     return out_({ ok: true });
