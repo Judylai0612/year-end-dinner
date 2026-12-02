@@ -108,6 +108,7 @@ year-end-dinner/
 │   └── big1.jpg      單人大滿足套餐的照片
 ├── README.md         專案說明與部署步驟
 ├── PROJECT_LOG.md    製作紀錄（本檔案）
+├── CLAUDE.md         給 Claude 的專案說明與修改規則
 └── .nojekyll         讓 GitHub Pages 直接發佈靜態檔案
 ```
 
@@ -121,4 +122,5 @@ year-end-dinner/
 | `images/` | 套餐照片，在 `menu.js` 每個套餐的 `img` 欄位設定 |
 | `README.md` | 專案說明、後端部署步驟、修改菜單的方法 |
 | `PROJECT_LOG.md` | 這份製作紀錄 |
+| `CLAUDE.md` | 給 Claude 的專案說明：架構、資料格式、修改時必做的步驟、測試方法、目前的決定 |
 | `.nojekyll` | 讓 GitHub Pages 跳過 Jekyll 處理，直接發佈檔案 |
