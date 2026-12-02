@@ -15,7 +15,7 @@
 - 用「姓名」當訂單 key；`localStorage['dinner-me']` 記住這台裝置的使用者。
 
 ## 檔案
-- `menu.js`：兩頁共用。`API`、`BUDGET`、套餐 `COMBOS`、飲料 `DRINKS`／`ICE`／`SUGAR`／`TOPS`，以及 `priceOf`、`contentOf`、`drinkText`、`fetchRows`、`post` 等函式。改菜單或價格只改這裡。
+- `menu.js`：兩頁共用。`API`、`BUDGET`、套餐 `COMBOS`、主辦人另外加訂的共享菜 `SHARED`、飲料 `DRINKS`／`ICE`／`SUGAR`／`TOPS`，以及 `priceOf`、`contentOf`、`drinkText`、`fetchRows`、`post` 等函式。改菜單或價格只改這裡。
 - `index.html`：點餐頁。`stats.html`：統計頁（每 15 秒輪詢）。`style.css`：共用樣式。
 - `Code.gs`：後端的**備份**；實際執行的是貼在 Apps Script 裡的那份。
 - `images/`：套餐照片，由 `COMBOS[].img` 指定。
@@ -49,4 +49,6 @@
 - 飲料：一沐日，每人最多一杯、可不點，不賣 4 公升茶桶。
 - 統計頁版面加寬（1180px），明細表欄寬固定。
 - 照片：`images/duck1.jpg` → 單人烤鴨享吃就點套餐，`images/big1.jpg` → 單人大滿足套餐。
+- 另外加訂（`SHARED`，主辦人加訂、大家共享）：酸菜芝麻流沙湯圓（8 顆）240 元、椒麻老皮嫩肉 280 元，各 1 份。
+  只顯示在統計頁並算進「全部」總金額，不出現在點餐頁、不算進任何人的預算。
 - 截止時間目前只顯示文字，沒有自動關單。

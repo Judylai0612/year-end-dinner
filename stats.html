@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202e">
+<link rel="stylesheet" href="style.css?v=20261202f">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -26,6 +26,9 @@
   <p class="sum">已填單 <b id="total">0</b> 人</p>
   <p class="updated" id="updated" aria-live="polite"></p>
   <div class="counts" id="counts"></div>
+  <h2>另外加訂 <small class="hint">主辦人加訂・大家共享</small></h2>
+  <table class="stack" id="shared"><thead><tr><th>品項</th><th>份數</th><th>單價</th><th>小計</th></tr></thead><tbody id="slist"></tbody></table>
+  <div style="height:36px"></div>
   <h2>飲料訂購清單 <small class="hint" id="shop"></small></h2>
   <p class="updated">相同品項與甜度冰量合併計算，可以直接照這張跟店家訂。</p>
   <table class="stack" id="drinks"><thead><tr><th>飲料</th><th>杯數</th><th>小計</th></tr></thead><tbody id="dlist"></tbody></table>
@@ -37,11 +40,13 @@
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261202e"></script>
+<script src="menu.js?v=20261202f"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
 const me=store.get();
+$('#slist').innerHTML=SHARED.length?SHARED.map(s=>`<tr><td>${esc(s.n)}${s.note?`<br><small class="hint" style="margin:0">${esc(s.note)}</small>`:''}</td><td>${s.q} 份</td><td style="white-space:nowrap">${money(s.p)}</td><td style="white-space:nowrap">${money(s.p*s.q)}</td></tr>`).join('')
+  +`<tr class="tot"><td>合計</td><td>${SHARED.reduce((x,s)=>x+s.q,0)} 份</td><td></td><td style="white-space:nowrap">${money(sharedTotal())}</td></tr>`:'<tr><td colspan="4" class="empty">沒有另外加訂。</td></tr>';
 $('#shop').textContent=SHOP;
 let rows=[],loaded=false;
 const listMsg=t=>$('#list').innerHTML=`<tr><td colspan="6" class="empty">${t}</td></tr>`;
@@ -70,7 +75,11 @@ function render(){
   $('#dlist').innerHTML=m.size?[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n} 杯</td><td style="white-space:nowrap">${money(o.p)}</td></tr>`).join('')
     +`<tr class="tot"><td>合計</td><td>${dk.length} 杯</td><td style="white-space:nowrap">${money(dsum)}</td></tr>`:'<tr><td colspan="3" class="empty">還沒有人點飲料。</td></tr>';
   const sum=rows.reduce((x,r)=>x+priceOf(r.combo,r.picks,r.adds),0);
-  h+=`<div class="grp">金額合計</div><div class="ct ctsum"><span>全部</span><span class="v" style="white-space:nowrap">${money(sum)}</span></div>`;
+  const shared=sharedTotal();
+  h+=`<div class="grp">金額合計</div>`
+    +`<div class="ct ctsum"><span>個人訂單（${rows.length} 人）</span><span class="v" style="white-space:nowrap">${money(sum)}</span></div>`
+    +(SHARED.length?`<div class="ct ctsum"><span>另外加訂（大家共享）</span><span class="v" style="white-space:nowrap">${money(shared)}</span></div>`:'')
+    +`<div class="ct ctsum"><span><b>全部</b></span><span class="v" style="white-space:nowrap;color:var(--red)">${money(sum+shared)}</span></div>`;
   $('#counts').innerHTML=h;
   if(!rows.length)return listMsg('還沒有人填單。');
   $('#list').innerHTML=rows.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(r=>{

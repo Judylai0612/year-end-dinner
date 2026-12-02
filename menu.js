@@ -24,6 +24,14 @@ const COMBOS=[
 // 每人預算（含餐點、加點、飲料），超過仍可送出，只會提醒
 const BUDGET=700;
 
+// 主辦人另外加訂、大家共享的菜（不屬於任何人，不出現在點餐頁，只算進統計頁總金額）
+// q：份數
+const SHARED=[
+  {n:'酸菜芝麻流沙湯圓（8 顆）',p:240,q:1,note:'含花生粉'},
+  {n:'椒麻老皮嫩肉',p:280,q:1}
+];
+const sharedTotal=()=>SHARED.reduce((x,s)=>x+s.p*s.q,0);
+
 // 飲料：一沐日（土城中央店）。每人最多一杯，可不點。
 // hot:1 可做熱飲｜sugar:'two' 只有正常甜／五分甜｜sugar:'fixed' 甜度固定｜ice:'fixed' 冰量固定
 const SHOP='一沐日・土城中央店';
