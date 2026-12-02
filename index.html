@@ -105,7 +105,7 @@ function drinkNow(){
 $('#drink').addEventListener('change',()=>{const pk=drinkNow();drawDrink({'冰量':pk['冰量'],'甜度':pk['甜度'],'加料':pk['加料']})});
 $('#drinkopts').addEventListener('change',e=>{if(e.target.name==='ice')drawDrink(drinkNow());else calc()});
 function calc(){const t=priceOf(cur,picksNow(),adds),l=BUDGET-t;$('#extra').textContent=money(t);
-  const e=$('#left');e.textContent=l>=0?`・預算還剩 ${l} 元`:`・超過預算 ${-l} 元`;e.classList.toggle('over',l<0)}
+  const e=$('#left');e.textContent=l>=0?`・預算還剩 ${l} 元`:`・超過預算 ${-l} 元，仍可送出`;e.classList.toggle('over',l<0)}
 const msg=(t,k)=>{const m=$('#msg');m.textContent=t;m.className='msg '+(k||'')};
 
 $('#combos').addEventListener('change',e=>{cur=e.target.value;drawGroups()});
@@ -148,8 +148,7 @@ $('#form').addEventListener('submit',async e=>{
   const miss=c.groups.find(g=>!picks[g.t]);
   if(miss)return msg(`請選擇「${miss.t}」。`,'err');
   if(picks['飲料']){if(!picks['冰量'])return msg('請選擇飲料的冰量。','err');if(!picks['甜度'])return msg('請選擇飲料的甜度。','err')}
-  const total=priceOf(cur,picks,adds);
-  if(total>BUDGET)return msg(`超過每人預算 ${BUDGET} 元（目前 ${total} 元），請調整加點或飲料。`,'err');
+  const over=priceOf(cur,picks,adds)-BUDGET;
   if(!READY)return msg('尚未設定後端網址，無法送出。','err');
   const btn=$('#submit');
   // 姓名已被別人用過：再按一次才覆蓋
@@ -163,7 +162,7 @@ $('#form').addEventListener('submit',async e=>{
     await post({action:'save',old,data});
     me=name;store.set(name);$('#name').value=name;
     rows=rows.filter(x=>x.name!==name&&x.name!==old);rows.push(r);
-    msg('已收到你的訂單，謝謝！','ok');setMode(true);
+    msg(over>0?`已收到你的訂單，謝謝！超過預算 ${over} 元。`:'已收到你的訂單，謝謝！','ok');setMode(true);
   }catch(err){msg('送出失敗，請稍後再試。','err')}
   finally{btn.disabled=false}
 });

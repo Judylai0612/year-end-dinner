@@ -75,7 +75,7 @@ function render(){
   if(!rows.length)return listMsg('還沒有人填單。');
   $('#list').innerHTML=rows.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(r=>{
     const mine=me&&r.name===me;
-    return `<tr${mine?' class="mine"':''}><td>${esc(r.name)}${mine?'<span class="me">你</span>':''}</td><td>${esc(contentOf(r))}</td><td>${esc(addsText(r.adds))}</td><td>${esc(drinkText(r.picks))}</td><td style="white-space:nowrap">${esc(money(priceOf(r.combo,r.picks,r.adds)))}</td><td>${esc(r.memo)}</td></tr>`}).join('')
+    return `<tr${mine?' class="mine"':''}><td>${esc(r.name)}${mine?'<span class="me">你</span>':''}</td><td>${esc(contentOf(r))}</td><td>${esc(addsText(r.adds))}</td><td>${esc(drinkText(r.picks))}</td><td style="white-space:nowrap">${esc(money(priceOf(r.combo,r.picks,r.adds)))}${priceOf(r.combo,r.picks,r.adds)>BUDGET?`<br><span class="left over">超過 ${priceOf(r.combo,r.picks,r.adds)-BUDGET}</span>`:''}</td><td>${esc(r.memo)}</td></tr>`}).join('')
     +`<tr class="tot"><td>合計（${rows.length} 人）</td><td></td><td></td><td></td><td style="white-space:nowrap">${money(sum)}</td><td></td></tr>`;
 }
 
