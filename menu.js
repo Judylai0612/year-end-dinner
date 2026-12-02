@@ -22,7 +22,7 @@ const COMBOS=[
 ];
 
 // 每人預算（含餐點、加點、飲料），超過仍可送出，只會提醒
-const BUDGET=600;
+const BUDGET=700;
 
 // 飲料：一沐日（土城中央店）。每人最多一杯，可不點。
 // hot:1 可做熱飲｜sugar:'two' 只有正常甜／五分甜｜sugar:'fixed' 甜度固定｜ice:'fixed' 冰量固定
