@@ -99,6 +99,6 @@ select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tally.wide{max-width:1180px}
 .tally.wide .counts{max-width:760px}
 @media(min-width:601px){
- .orders td:nth-child(1),.orders td:nth-child(5),.orders th{white-space:nowrap}
- .orders th:nth-child(2){width:34%}.orders th:nth-child(3){width:18%}.orders th:nth-child(4){width:22%}.orders th:nth-child(6){width:14%}
+ .orders td:nth-child(1),.orders td:nth-child(4),.orders td:nth-child(5),.orders th{white-space:nowrap}
+ .orders th:nth-child(2){width:34%}.orders th:nth-child(3){width:18%}.orders th:nth-child(6){width:14%}
  .orders td{line-height:1.55}}
