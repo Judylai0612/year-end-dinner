@@ -6,6 +6,7 @@
 - `stats.html`：統計頁（大家點了什麼），每 15 秒自動更新
 - `menu.js`：後端網址、套餐資料與計價（兩頁共用）
 - `style.css`：共用樣式
+- `images/`：套餐照片（在 `menu.js` 的 `img` 設定）
 - `Code.gs`：Google Apps Script 後端
 
 ## 設定後端

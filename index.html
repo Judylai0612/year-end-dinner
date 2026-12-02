@@ -65,7 +65,7 @@
 {
 let cur=null,adds={},me=store.get(),rows=[];
 
-$('#combos').innerHTML=COMBOS.map(c=>`<label class="opt combo"><input type="radio" name="combo" value="${c.id}"><span><span class="n">${c.n}</span><span class="d">${c.d}</span><span class="cp">${money(c.price)}</span></span></label>`).join('');
+$('#combos').innerHTML=COMBOS.map(c=>`<label class="opt combo">${c.img?`<img src="${c.img}" alt="${esc(c.n)}" loading="lazy">`:''}<input type="radio" name="combo" value="${c.id}"><span><span class="n">${c.n}</span><span class="d">${c.d}</span><span class="cp">${money(c.price)}</span></span></label>`).join('');
 
 function drawGroups(picks={},a={}){
   const c=comboOf(cur);adds={...a};
