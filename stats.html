@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204a">
+<link rel="stylesheet" href="style.css?v=20261204b">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -40,7 +40,7 @@
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261204a"></script>
+<script src="menu.js?v=20261204b"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
@@ -110,8 +110,12 @@ $('#list').addEventListener('change',async e=>{
 });
 async function auth(){
   if(!KEY||!READY)return;
-  try{adminOK=!!(await post({action:'auth',key:KEY}).catch(()=>null));}catch(e){}
-  if(!adminOK)amsg('主辦人密碼不正確，或後端尚未設定密碼，所以無法勾選。','err');
+  let why='';
+  try{await post({action:'auth',key:KEY});adminOK=true}
+  catch(e){why=e.message==='action'?'old':e.message==='fail'?'key':'net'}
+  if(why==='old')amsg('後端還是舊版：請到 Apps Script「管理部署作業」編輯原本的部署，版本選「新版本」。','err');
+  else if(why==='key')amsg('主辦人密碼不正確：網址的密碼要和 Apps Script 裡的 ADMIN_KEY 完全一樣（改完 ADMIN_KEY 也要部署新版本）。','err');
+  else if(why)amsg('暫時無法確認主辦人身分，請重新整理。','err');
   if(loaded)render();
 }
 
