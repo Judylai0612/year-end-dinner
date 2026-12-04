@@ -28,6 +28,10 @@
   <div class="counts" id="counts"></div>
   <h2>另外加訂 <small class="hint">主辦人加訂・大家共享</small></h2>
   <table class="stack" id="shared"><thead><tr id="shead"><th>品項</th><th>份數</th><th>單價</th><th>小計</th></tr></thead><tbody id="slist"></tbody></table>
+  <div style="height:36px"></div>
+  <h2>飲料訂購清單 <small class="hint" id="shop"></small></h2>
+  <p class="updated">相同品項與甜度冰量合併計算，可以直接照這張跟店家訂。</p>
+  <table class="stack" id="drinks"><thead><tr><th>飲料</th><th>杯數</th><th>小計</th></tr></thead><tbody id="dlist"></tbody></table>
   <h2 style="margin-top:36px">訂單明細</h2>
   <div class="admin" id="admin" hidden>
     <b>主辦人模式</b><span>訂單已確認 <b id="done">0</b>／<span id="all">0</span> 筆</span><span>另外加訂已確認 <b id="sdone">0</b>／<span id="sall">0</span> 項</span>
@@ -45,6 +49,7 @@
 {
 const POLL=15000; // 每 15 秒自動更新
 const me=store.get();
+$('#shop').textContent=SHOP;
 let rows=[],sharedOK={},loaded=false;
 // 主辦人模式：stats.html?admin=密碼
 const KEY=new URLSearchParams(location.search).get('admin')||'';
@@ -81,6 +86,11 @@ function render(){
   h+=bar('不點飲料',rows.length-dk.length);
   const tp=TOPS.map(t=>[t.n,dk.filter(pk=>topsOf(pk).includes(t.n)).length]).filter(x=>x[1]);
   if(tp.length)h+='<div class="grp">加料（份數）</div>'+tp.map(x=>bar(x[0],x[1])).join('');
+  // 飲料訂購清單：相同品項＋冰量＋甜度＋加料合併
+  const m=new Map();dk.forEach(pk=>{const k=drinkText(pk),o=m.get(k)||{n:0,p:0};o.n++;o.p+=drinkPrice(pk);m.set(k,o)});
+  const dsum=[...m.values()].reduce((x,o)=>x+o.p,0);
+  $('#dlist').innerHTML=m.size?[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n} 杯</td><td style="white-space:nowrap">${money(o.p)}</td></tr>`).join('')
+    +`<tr class="tot"><td>合計</td><td>${dk.length} 杯</td><td style="white-space:nowrap">${money(dsum)}</td></tr>`:'<tr><td colspan="3" class="empty">還沒有人點飲料。</td></tr>';
   const sum=rows.reduce((x,r)=>x+priceOf(r.combo,r.picks,r.adds),0);
   const shared=sharedTotal();
   h+=`<div class="grp">金額合計</div>`
