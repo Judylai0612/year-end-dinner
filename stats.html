@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204d">
+<link rel="stylesheet" href="style.css?v=20261204e">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -31,7 +31,7 @@
   <div style="height:36px"></div>
   <h2>飲料訂購清單 <small class="hint" id="shop"></small></h2>
   <p class="updated">相同品項與甜度冰量合併計算，可以直接照這張跟店家訂。</p>
-  <table class="stack" id="drinks"><thead><tr><th>飲料</th><th>杯數</th><th>小計</th></tr></thead><tbody id="dlist"></tbody></table>
+  <table class="stack" id="drinks"><thead><tr><th>飲料</th><th>杯數</th><th>訂購人</th><th>小計</th></tr></thead><tbody id="dlist"></tbody></table>
   <h2 style="margin-top:36px">訂單明細</h2>
   <div class="admin" id="admin" hidden>
     <b>主辦人模式</b><span>訂單已確認 <b id="done">0</b>／<span id="all">0</span> 筆</span><span>另外加訂已確認 <b id="sdone">0</b>／<span id="sall">0</span> 項</span>
@@ -41,10 +41,12 @@
     <thead><tr id="thead"><th>姓名</th><th>套餐內容</th><th>加點</th><th>飲料</th><th>金額</th><th>備註</th></tr></thead>
     <tbody id="list"><tr><td colspan="6" class="empty">載入中…</td></tr></tbody>
   </table>
+  <h2 style="margin-top:36px">金額合計</h2>
+  <div class="counts" id="totals"></div>
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261204d"></script>
+<script src="menu.js?v=20261204e"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
@@ -87,14 +89,13 @@ function render(){
   const tp=TOPS.map(t=>[t.n,dk.filter(pk=>topsOf(pk).includes(t.n)).length]).filter(x=>x[1]);
   if(tp.length)h+='<div class="grp">加料（份數）</div>'+tp.map(x=>bar(x[0],x[1])).join('');
   // 飲料訂購清單：相同品項＋冰量＋甜度＋加料合併
-  const m=new Map();dk.forEach(pk=>{const k=drinkText(pk),o=m.get(k)||{n:0,p:0};o.n++;o.p+=drinkPrice(pk);m.set(k,o)});
+  const m=new Map();rows.filter(r=>drinkOf((r.picks||{})['飲料'])).sort((a,b)=>(a.name||'').localeCompare(b.name||'')).forEach(r=>{const pk=r.picks,k=drinkText(pk),o=m.get(k)||{n:0,p:0,who:[]};o.n++;o.p+=drinkPrice(pk);o.who.push(r.name);m.set(k,o)});
   const dsum=[...m.values()].reduce((x,o)=>x+o.p,0);
-  $('#dlist').innerHTML=m.size?[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.n} 杯</td><td style="white-space:nowrap">${money(o.p)}</td></tr>`).join('')
-    +`<tr class="tot"><td>合計</td><td>${dk.length} 杯</td><td style="white-space:nowrap">${money(dsum)}</td></tr>`:'<tr><td colspan="3" class="empty">還沒有人點飲料。</td></tr>';
+  $('#dlist').innerHTML=m.size?[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<tr><td>${esc(k)}</td><td style="white-space:nowrap">${o.n} 杯</td><td>${esc(o.who.join('、'))}</td><td style="white-space:nowrap">${money(o.p)}</td></tr>`).join('')
+    +`<tr class="tot"><td>合計</td><td style="white-space:nowrap">${dk.length} 杯</td><td></td><td style="white-space:nowrap">${money(dsum)}</td></tr>`:'<tr><td colspan="4" class="empty">還沒有人點飲料。</td></tr>';
   const sum=rows.reduce((x,r)=>x+priceOf(r.combo,r.picks,r.adds),0);
   const shared=sharedTotal();
-  h+=`<div class="grp">金額合計</div>`
-    +`<div class="ct ctsum"><span>個人訂單（${rows.length} 人）</span><span class="v" style="white-space:nowrap">${money(sum)}</span></div>`
+  $('#totals').innerHTML=`<div class="ct ctsum"><span>個人訂單（${rows.length} 人）</span><span class="v" style="white-space:nowrap">${money(sum)}</span></div>`
     +(SHARED.length?`<div class="ct ctsum"><span>另外加訂（大家共享）</span><span class="v" style="white-space:nowrap">${money(shared)}</span></div>`:'')
     +`<div class="ct ctsum"><span><b>全部</b></span><span class="v" style="white-space:nowrap;color:var(--red)">${money(sum+shared)}</span></div>`;
   $('#counts').innerHTML=h;
