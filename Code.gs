@@ -7,9 +7,11 @@ const SHEET = '訂單';
 const HEAD = ['姓名', '套餐', '套餐內容', '加點', '飲料', '金額', '備註', '更新時間', '已確認', 'combo', 'picks', 'adds'];
 
 // 主辦人密碼：統計頁用 stats.html?admin=這組密碼 打開，才能勾選「已確認」。
-// 貼到 Apps Script 後，請把下面的文字改成你自己的密碼（英文或數字），再部署新版本。
+// 貼到 Apps Script 後，只要改下面這一行引號裡的文字（英文或數字），再部署新版本。
 const ADMIN_KEY = '請改成你的主辦人密碼';
-function isAdmin_(key) { return ADMIN_KEY !== '請改成你的主辦人密碼' && String(key || '') === ADMIN_KEY; }
+
+// 下面不用改：密碼還沒設定（還是中文提示）時，一律不允許勾選
+function isAdmin_(key) { return /^[A-Za-z0-9_-]{4,}$/.test(ADMIN_KEY) && String(key || '') === ADMIN_KEY; }
 
 // 取得工作表；缺少的欄位會自動補上（插在前一個欄位的右邊）
 function sheet_() {
