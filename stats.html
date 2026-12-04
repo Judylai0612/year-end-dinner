@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204e">
+<link rel="stylesheet" href="style.css?v=20261204f">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -46,7 +46,7 @@
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261204e"></script>
+<script src="menu.js?v=20261204f"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
@@ -61,6 +61,8 @@ const listMsg=t=>$('#list').innerHTML=`<tr><td colspan="${COLS}" class="empty">$
 const amsg=(t,k)=>{const m=$('#amsg');m.textContent=t;m.className='msg '+(k||'')};
 if(KEY){$('#admin').hidden=false;$('#thead').insertAdjacentHTML('afterbegin','<th>確認</th>');$('#shead').insertAdjacentHTML('afterbegin','<th>確認</th>');$('#shared').classList.add('adm');$('table.orders').classList.add('adm')}
 
+// 訂單明細與飲料訂購清單共用同一種姓名排序
+const byName=(a,b)=>(a.name||'').localeCompare(b.name||'');
 function renderShared(){
   const chk=s=>KEY?`<td class="chk"><input type="checkbox" data-shared="${esc(sharedKey(s))}" aria-label="確認 ${esc(s.n)}"${sharedOK[sharedKey(s)]?' checked':''}${adminOK?'':' disabled'}></td>`:'';
   $('#slist').innerHTML=SHARED.length?SHARED.map(s=>`<tr${KEY&&sharedOK[sharedKey(s)]?' class="done"':''}>${chk(s)}<td>${esc(s.n)}${s.note?`<br><small class="hint" style="margin:0">${esc(s.note)}</small>`:''}</td><td>${s.q} 份</td><td style="white-space:nowrap">${money(s.p)}</td><td style="white-space:nowrap">${money(s.p*s.q)}</td></tr>`).join('')
@@ -88,10 +90,10 @@ function render(){
   h+=bar('不點飲料',rows.length-dk.length);
   const tp=TOPS.map(t=>[t.n,dk.filter(pk=>topsOf(pk).includes(t.n)).length]).filter(x=>x[1]);
   if(tp.length)h+='<div class="grp">加料（份數）</div>'+tp.map(x=>bar(x[0],x[1])).join('');
-  // 飲料訂購清單：相同品項＋冰量＋甜度＋加料合併
-  const m=new Map();rows.filter(r=>drinkOf((r.picks||{})['飲料'])).sort((a,b)=>(a.name||'').localeCompare(b.name||'')).forEach(r=>{const pk=r.picks,k=drinkText(pk),o=m.get(k)||{n:0,p:0,who:[]};o.n++;o.p+=drinkPrice(pk);o.who.push(r.name);m.set(k,o)});
+  // 飲料訂購清單：相同品項＋冰量＋甜度＋加料合併；列的順序跟訂單明細一樣（依第一位訂購人）
+  const m=new Map();rows.filter(r=>drinkOf((r.picks||{})['飲料'])).sort(byName).forEach(r=>{const pk=r.picks,k=drinkText(pk),o=m.get(k)||{n:0,p:0,who:[]};o.n++;o.p+=drinkPrice(pk);o.who.push(r.name);m.set(k,o)});
   const dsum=[...m.values()].reduce((x,o)=>x+o.p,0);
-  $('#dlist').innerHTML=m.size?[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<tr><td>${esc(k)}</td><td style="white-space:nowrap">${o.n} 杯</td><td>${esc(o.who.join('、'))}</td><td style="white-space:nowrap">${money(o.p)}</td></tr>`).join('')
+  $('#dlist').innerHTML=m.size?[...m].map(([k,o])=>`<tr><td>${esc(k)}</td><td style="white-space:nowrap">${o.n} 杯</td><td>${esc(o.who.join('、'))}</td><td style="white-space:nowrap">${money(o.p)}</td></tr>`).join('')
     +`<tr class="tot"><td>合計</td><td style="white-space:nowrap">${dk.length} 杯</td><td></td><td style="white-space:nowrap">${money(dsum)}</td></tr>`:'<tr><td colspan="4" class="empty">還沒有人點飲料。</td></tr>';
   const sum=rows.reduce((x,r)=>x+priceOf(r.combo,r.picks,r.adds),0);
   const shared=sharedTotal();
@@ -101,7 +103,7 @@ function render(){
   $('#counts').innerHTML=h;
   if(KEY){$('#done').textContent=rows.filter(r=>r.confirmed).length;$('#all').textContent=rows.length}
   if(!rows.length)return listMsg('還沒有人填單。');
-  $('#list').innerHTML=rows.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(r=>{
+  $('#list').innerHTML=rows.slice().sort(byName).map(r=>{
     const mine=me&&r.name===me,cls=[mine&&'mine',KEY&&r.confirmed&&'done'].filter(Boolean).join(' ');
     const chk=KEY?`<td class="chk"><input type="checkbox" data-name="${esc(r.name)}" aria-label="確認 ${esc(r.name)} 的訂單"${r.confirmed?' checked':''}${adminOK?'':' disabled'}></td>`:'';
     return `<tr${cls?` class="${cls}"`:''}>${chk}<td>${esc(r.name)}${mine?'<span class="me">你</span>':''}</td><td>${esc(contentOf(r))}</td><td>${esc(addsText(r.adds))}</td><td>${esc(drinkText(r.picks))}</td><td style="white-space:nowrap">${esc(money(priceOf(r.combo,r.picks,r.adds)))}${priceOf(r.combo,r.picks,r.adds)>BUDGET?`<br><span class="left over">超過 ${priceOf(r.combo,r.picks,r.adds)-BUDGET}</span>`:''}</td><td>${esc(r.memo)}</td></tr>`}).join('')
