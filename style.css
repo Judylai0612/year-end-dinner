@@ -102,3 +102,15 @@ select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
  .orders td:nth-child(1),.orders td:nth-child(4),.orders td:nth-child(5),.orders th{white-space:nowrap}
  .orders th:nth-child(2){width:34%}.orders th:nth-child(3){width:18%}.orders th:nth-child(6){width:14%}
  .orders td{line-height:1.55}}
+/* 主辦人模式 */
+.admin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 14px;margin:-4px 0 14px;border:1px dashed var(--gold);border-radius:8px;font-size:15px}
+.admin>b:first-child{color:var(--gold)}.admin #done{color:var(--red);font-size:18px}
+.orders .chk{width:1%;text-align:center}.orders .chk input{width:22px;height:22px;accent-color:var(--red);cursor:pointer;margin:0}
+.orders .chk input:disabled{cursor:not-allowed}
+.orders tr.done td:not(.chk){color:var(--mute)}
+@media(min-width:601px){
+ .orders.adm td:nth-child(2),.orders.adm td:nth-child(5),.orders.adm td:nth-child(6){white-space:nowrap}
+ .orders.adm td:nth-child(4){white-space:normal}
+ .orders.adm th:nth-child(3){width:34%}.orders.adm th:nth-child(4){width:18%}.orders.adm th:nth-child(7){width:14%}
+ .orders.adm th:nth-child(2),.orders.adm th:nth-child(6){width:auto}}
+.admin[hidden]{display:none}

@@ -4,7 +4,12 @@
 // 要刪單：直接在試算表刪掉那一列。
 
 const SHEET = '訂單';
-const HEAD = ['姓名', '套餐', '套餐內容', '加點', '飲料', '金額', '備註', '更新時間', 'combo', 'picks', 'adds'];
+const HEAD = ['姓名', '套餐', '套餐內容', '加點', '飲料', '金額', '備註', '更新時間', '已確認', 'combo', 'picks', 'adds'];
+
+// 主辦人密碼：統計頁用 stats.html?admin=這組密碼 打開，才能勾選「已確認」。
+// 貼到 Apps Script 後，請把下面的文字改成你自己的密碼（英文或數字），再部署新版本。
+const ADMIN_KEY = '請改成你的主辦人密碼';
+function isAdmin_(key) { return ADMIN_KEY !== '請改成你的主辦人密碼' && String(key || '') === ADMIN_KEY; }
 
 // 取得工作表；缺少的欄位會自動補上（插在前一個欄位的右邊）
 function sheet_() {
@@ -45,7 +50,7 @@ function doGet() {
   const { col, rows } = table_(sheet_());
   const list = rows.filter(r => r[col['姓名']] !== '').map(r => ({
     name: String(r[col['姓名']]), combo: String(r[col.combo]), picks: parse_(r[col.picks]),
-    adds: parse_(r[col.adds]), memo: String(r[col['備註']])
+    adds: parse_(r[col.adds]), memo: String(r[col['備註']]), confirmed: r[col['已確認']] !== ''
   }));
   return out_({ ok: true, rows: list });
 }
@@ -61,6 +66,16 @@ function doPost(e) {
     const del = name => { const { i } = find(name); if (i >= 0) s.deleteRow(i + 2); };
 
     if (b.action === 'delete') { const n = norm_(b.name); if (n) del(n); return out_({ ok: true }); }
+
+    // 主辦人：檢查密碼、勾選／取消「已確認」
+    if (b.action === 'auth') return out_({ ok: isAdmin_(b.key) });
+    if (b.action === 'confirm') {
+      if (!isAdmin_(b.key)) return out_({ ok: false, error: 'key' });
+      const { t, i } = find(norm_(b.name));
+      if (i < 0) return out_({ ok: false, error: 'notfound' });
+      s.getRange(i + 2, t.col['已確認'] + 1).setValue(b.on ? new Date() : '');
+      return out_({ ok: true });
+    }
     if (b.action !== 'save') return out_({ ok: false, error: 'action' });
 
     const d = b.data || {}, name = norm_(d.name);
@@ -71,6 +86,7 @@ function doPost(e) {
     const val = {
       '姓名': txt_(name), '套餐': d.comboName, '套餐內容': d.content, '加點': d.addsText, '飲料': d.drinkText || '',
       '金額': Number(d.amount) || 0, '備註': txt_(String(d.memo || '').slice(0, 200)), '更新時間': new Date(),
+      '已確認': '', // 訂單有修改：自動取消主辦人的確認
       combo: d.combo, picks: JSON.stringify(d.picks || {}), adds: JSON.stringify(d.adds || {})
     };
     const { t, i } = find(name);

@@ -12,6 +12,8 @@
   - `POST`（body 為 JSON 字串，Content-Type 用預設的 text/plain，避免 CORS 預檢）
     - `{action:'save', old, data:{name, combo, picks, adds, memo, comboName, content, addsText, drinkText, amount}}`
     - `{action:'delete', name}`
+    - `{action:'auth', key}`、`{action:'confirm', key, name, on}`：主辦人勾選「已確認」，key 要等於 `Code.gs` 的 `ADMIN_KEY`
+  - 每次 `save` 都會清空該列「已確認」（訂單改過就要重新確認）
 - 用「姓名」當訂單 key；`localStorage['dinner-me']` 記住這台裝置的使用者。
 
 ## 檔案
@@ -51,4 +53,7 @@
 - 照片：`images/duck1.jpg` → 單人烤鴨享吃就點套餐，`images/big1.jpg` → 單人大滿足套餐。
 - 另外加訂（`SHARED`，主辦人加訂、大家共享）：酸菜芝麻流沙湯圓（8 顆）240 元、椒麻老皮嫩肉 280 元，各 1 份。
   只顯示在統計頁並算進「全部」總金額，不出現在點餐頁、不算進任何人的預算。
+- 主辦人確認：`stats.html?admin=密碼` 才會出現勾選框與「已確認 x／n 筆」，一般連結看不到確認狀態。
+  勾選存在試算表「已確認」欄（存勾選時間）。repo 裡的 `ADMIN_KEY` 是佔位文字，真正的密碼只設在 Apps Script 裡，**不要把真密碼寫進 repo**（repo 是公開的）。
+  如果之後要使用者重新貼 `Code.gs`，要提醒他把 `ADMIN_KEY` 改回自己的密碼。
 - 截止時間目前只顯示文字，沒有自動關單。

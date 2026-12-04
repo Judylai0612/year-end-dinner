@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202g">
+<link rel="stylesheet" href="style.css?v=20261204a">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -29,14 +29,18 @@
   <h2>另外加訂 <small class="hint">主辦人加訂・大家共享</small></h2>
   <table class="stack" id="shared"><thead><tr><th>品項</th><th>份數</th><th>單價</th><th>小計</th></tr></thead><tbody id="slist"></tbody></table>
   <h2 style="margin-top:36px">訂單明細</h2>
+  <div class="admin" id="admin" hidden>
+    <b>主辦人模式</b><span>已確認 <b id="done">0</b>／<span id="all">0</span> 筆</span>
+    <span class="msg" id="amsg" role="status" aria-live="polite"></span>
+  </div>
   <table class="stack orders">
-    <thead><tr><th>姓名</th><th>套餐內容</th><th>加點</th><th>飲料</th><th>金額</th><th>備註</th></tr></thead>
+    <thead><tr id="thead"><th>姓名</th><th>套餐內容</th><th>加點</th><th>飲料</th><th>金額</th><th>備註</th></tr></thead>
     <tbody id="list"><tr><td colspan="6" class="empty">載入中…</td></tr></tbody>
   </table>
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261202g"></script>
+<script src="menu.js?v=20261204a"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
@@ -44,7 +48,13 @@ const me=store.get();
 $('#slist').innerHTML=SHARED.length?SHARED.map(s=>`<tr><td>${esc(s.n)}${s.note?`<br><small class="hint" style="margin:0">${esc(s.note)}</small>`:''}</td><td>${s.q} 份</td><td style="white-space:nowrap">${money(s.p)}</td><td style="white-space:nowrap">${money(s.p*s.q)}</td></tr>`).join('')
   +`<tr class="tot"><td>合計</td><td>${SHARED.reduce((x,s)=>x+s.q,0)} 份</td><td></td><td style="white-space:nowrap">${money(sharedTotal())}</td></tr>`:'<tr><td colspan="4" class="empty">沒有另外加訂。</td></tr>';
 let rows=[],loaded=false;
-const listMsg=t=>$('#list').innerHTML=`<tr><td colspan="6" class="empty">${t}</td></tr>`;
+// 主辦人模式：stats.html?admin=密碼
+const KEY=new URLSearchParams(location.search).get('admin')||'';
+let adminOK=false,pending=0;
+const COLS=KEY?7:6;
+const listMsg=t=>$('#list').innerHTML=`<tr><td colspan="${COLS}" class="empty">${t}</td></tr>`;
+const amsg=(t,k)=>{const m=$('#amsg');m.textContent=t;m.className='msg '+(k||'')};
+if(KEY){$('#admin').hidden=false;$('#thead').insertAdjacentHTML('afterbegin','<th>確認</th>');$('table.orders').classList.add('adm')}
 
 function render(){
   $('#total').textContent=rows.length;
@@ -72,21 +82,40 @@ function render(){
     +(SHARED.length?`<div class="ct ctsum"><span>另外加訂（大家共享）</span><span class="v" style="white-space:nowrap">${money(shared)}</span></div>`:'')
     +`<div class="ct ctsum"><span><b>全部</b></span><span class="v" style="white-space:nowrap;color:var(--red)">${money(sum+shared)}</span></div>`;
   $('#counts').innerHTML=h;
+  if(KEY){$('#done').textContent=rows.filter(r=>r.confirmed).length;$('#all').textContent=rows.length}
   if(!rows.length)return listMsg('還沒有人填單。');
   $('#list').innerHTML=rows.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(r=>{
-    const mine=me&&r.name===me;
-    return `<tr${mine?' class="mine"':''}><td>${esc(r.name)}${mine?'<span class="me">你</span>':''}</td><td>${esc(contentOf(r))}</td><td>${esc(addsText(r.adds))}</td><td>${esc(drinkText(r.picks))}</td><td style="white-space:nowrap">${esc(money(priceOf(r.combo,r.picks,r.adds)))}${priceOf(r.combo,r.picks,r.adds)>BUDGET?`<br><span class="left over">超過 ${priceOf(r.combo,r.picks,r.adds)-BUDGET}</span>`:''}</td><td>${esc(r.memo)}</td></tr>`}).join('')
-    +`<tr class="tot"><td>合計（${rows.length} 人）</td><td></td><td></td><td></td><td style="white-space:nowrap">${money(sum)}</td><td></td></tr>`;
+    const mine=me&&r.name===me,cls=[mine&&'mine',KEY&&r.confirmed&&'done'].filter(Boolean).join(' ');
+    const chk=KEY?`<td class="chk"><input type="checkbox" data-name="${esc(r.name)}" aria-label="確認 ${esc(r.name)} 的訂單"${r.confirmed?' checked':''}${adminOK?'':' disabled'}></td>`:'';
+    return `<tr${cls?` class="${cls}"`:''}>${chk}<td>${esc(r.name)}${mine?'<span class="me">你</span>':''}</td><td>${esc(contentOf(r))}</td><td>${esc(addsText(r.adds))}</td><td>${esc(drinkText(r.picks))}</td><td style="white-space:nowrap">${esc(money(priceOf(r.combo,r.picks,r.adds)))}${priceOf(r.combo,r.picks,r.adds)>BUDGET?`<br><span class="left over">超過 ${priceOf(r.combo,r.picks,r.adds)-BUDGET}</span>`:''}</td><td>${esc(r.memo)}</td></tr>`}).join('')
+    +`<tr class="tot">${KEY?'<td></td>':''}<td>合計（${rows.length} 人）</td><td></td><td></td><td></td><td style="white-space:nowrap">${money(sum)}</td><td></td></tr>`;
 }
 
 async function load(){
   if(!READY)return listMsg('尚未設定後端網址。');
   try{
-    rows=await fetchRows();loaded=true;render();
+    const r=await fetchRows();if(pending)return; // 勾選送出中，先不要用舊資料蓋掉
+    rows=r;loaded=true;render();
     $('#updated').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+'・每 15 秒自動更新';
   }catch(e){if(!loaded)listMsg('暫時無法載入統計，請重新整理。')}
 }
-load();
+// 勾選「已確認」
+$('#list').addEventListener('change',async e=>{
+  const c=e.target.closest('input[data-name]');if(!c)return;
+  const r=rows.find(x=>x.name===c.dataset.name);if(!r)return;
+  const on=c.checked;r.confirmed=on;render();pending++;
+  try{await post({action:'confirm',key:KEY,name:r.name,on});amsg('')}
+  catch(err){r.confirmed=!on;render();amsg(err.message==='notfound'?'這筆訂單已被刪除，請重新整理。':'儲存失敗，請稍後再試。','err')}
+  finally{pending--}
+});
+async function auth(){
+  if(!KEY||!READY)return;
+  try{adminOK=!!(await post({action:'auth',key:KEY}).catch(()=>null));}catch(e){}
+  if(!adminOK)amsg('主辦人密碼不正確，或後端尚未設定密碼，所以無法勾選。','err');
+  if(loaded)render();
+}
+
+load();auth();
 setInterval(()=>{if(!document.hidden)load()},POLL);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
