@@ -27,6 +27,19 @@ function sheet_() {
   });
   return s;
 }
+// 另外加訂（主辦人加訂、大家共享）的確認紀錄：另一個分頁，一個品項一列
+const SHARED_SHEET = '另外加訂確認';
+function sharedSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let s = ss.getSheetByName(SHARED_SHEET);
+  if (!s) { s = ss.insertSheet(SHARED_SHEET); s.appendRow(['品項', '已確認']); s.setFrozenRows(1); }
+  return s;
+}
+function sharedRows_(s) {
+  const n = s.getLastRow() - 1;
+  return n > 0 ? s.getRange(2, 1, n, 2).getValues() : [];
+}
+
 function head_(s) {
   const n = s.getLastColumn();
   return n ? s.getRange(1, 1, 1, n).getValues()[0].map(String) : [];
@@ -54,7 +67,9 @@ function doGet() {
     name: String(r[col['姓名']]), combo: String(r[col.combo]), picks: parse_(r[col.picks]),
     adds: parse_(r[col.adds]), memo: String(r[col['備註']]), confirmed: r[col['已確認']] !== ''
   }));
-  return out_({ ok: true, rows: list });
+  const shared = {};
+  sharedRows_(sharedSheet_()).forEach(r => { if (r[0] !== '' && r[1] !== '') shared[String(r[0])] = true; });
+  return out_({ ok: true, rows: list, shared });
 }
 
 // 送出／更新／取消
@@ -76,6 +91,15 @@ function doPost(e) {
       const { t, i } = find(norm_(b.name));
       if (i < 0) return out_({ ok: false, error: 'notfound' });
       s.getRange(i + 2, t.col['已確認'] + 1).setValue(b.on ? new Date() : '');
+      return out_({ ok: true });
+    }
+    if (b.action === 'confirmShared') {
+      if (!isAdmin_(b.key)) return out_({ ok: false, error: 'key' });
+      const item = String(b.item || '').slice(0, 100);
+      if (!item) return out_({ ok: false, error: 'item' });
+      const ss2 = sharedSheet_(), i = sharedRows_(ss2).findIndex(r => String(r[0]) === item);
+      if (i >= 0) ss2.getRange(i + 2, 2).setValue(b.on ? new Date() : '');
+      else if (b.on) ss2.appendRow([txt_(item), new Date()]);
       return out_({ ok: true });
     }
     if (b.action !== 'save') return out_({ ok: false, error: 'action' });

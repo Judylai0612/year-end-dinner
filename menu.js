@@ -79,5 +79,8 @@ const store={get(){try{return localStorage.getItem('dinner-me')||''}catch(e){ret
   set(v){try{v?localStorage.setItem('dinner-me',v):localStorage.removeItem('dinner-me')}catch(e){}}};
 
 const READY=/^https:\/\/script\.google\.com\//.test(API);
-async function fetchRows(){const res=await fetch(API+'?t='+Date.now());const j=await res.json();if(!j.ok)throw new Error('load');return j.rows||[]}
+async function fetchAll(){const res=await fetch(API+'?t='+Date.now());const j=await res.json();if(!j.ok)throw new Error('load');return {rows:j.rows||[],shared:j.shared||{}}}
+async function fetchRows(){return (await fetchAll()).rows}
+// 另外加訂的確認以「品項｜份數｜單價」為準：份數或價格改了就要重新確認
+const sharedKey=s=>`${s.n}｜${s.q} 份｜${s.p} 元`;
 async function post(body){const res=await fetch(API,{method:'POST',body:JSON.stringify(body)});const j=await res.json();if(!j.ok)throw new Error(j.error||'fail');return j}

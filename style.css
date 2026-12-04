@@ -114,3 +114,6 @@ select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
  .orders.adm th:nth-child(3){width:34%}.orders.adm th:nth-child(4){width:18%}.orders.adm th:nth-child(7){width:14%}
  .orders.adm th:nth-child(2),.orders.adm th:nth-child(6){width:auto}}
 .admin[hidden]{display:none}
+#shared .chk{width:1%;text-align:center}#shared .chk input{width:22px;height:22px;accent-color:var(--red);cursor:pointer;margin:0}
+#shared .chk input:disabled{cursor:not-allowed}#shared tr.done td:not(.chk){color:var(--mute)}
+#shared th{white-space:nowrap}

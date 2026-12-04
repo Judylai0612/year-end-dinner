@@ -6,7 +6,7 @@
 <title>大家點了什麼</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204b">
+<link rel="stylesheet" href="style.css?v=20261204d">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -27,10 +27,10 @@
   <p class="updated" id="updated" aria-live="polite"></p>
   <div class="counts" id="counts"></div>
   <h2>另外加訂 <small class="hint">主辦人加訂・大家共享</small></h2>
-  <table class="stack" id="shared"><thead><tr><th>品項</th><th>份數</th><th>單價</th><th>小計</th></tr></thead><tbody id="slist"></tbody></table>
+  <table class="stack" id="shared"><thead><tr id="shead"><th>品項</th><th>份數</th><th>單價</th><th>小計</th></tr></thead><tbody id="slist"></tbody></table>
   <h2 style="margin-top:36px">訂單明細</h2>
   <div class="admin" id="admin" hidden>
-    <b>主辦人模式</b><span>已確認 <b id="done">0</b>／<span id="all">0</span> 筆</span>
+    <b>主辦人模式</b><span>訂單已確認 <b id="done">0</b>／<span id="all">0</span> 筆</span><span>另外加訂已確認 <b id="sdone">0</b>／<span id="sall">0</span> 項</span>
     <span class="msg" id="amsg" role="status" aria-live="polite"></span>
   </div>
   <table class="stack orders">
@@ -40,23 +40,29 @@
   <p class="links"><a href="./">← 回到點餐</a></p>
 </section>
 
-<script src="menu.js?v=20261204b"></script>
+<script src="menu.js?v=20261204d"></script>
 <script>
 {
 const POLL=15000; // 每 15 秒自動更新
 const me=store.get();
-$('#slist').innerHTML=SHARED.length?SHARED.map(s=>`<tr><td>${esc(s.n)}${s.note?`<br><small class="hint" style="margin:0">${esc(s.note)}</small>`:''}</td><td>${s.q} 份</td><td style="white-space:nowrap">${money(s.p)}</td><td style="white-space:nowrap">${money(s.p*s.q)}</td></tr>`).join('')
-  +`<tr class="tot"><td>合計</td><td>${SHARED.reduce((x,s)=>x+s.q,0)} 份</td><td></td><td style="white-space:nowrap">${money(sharedTotal())}</td></tr>`:'<tr><td colspan="4" class="empty">沒有另外加訂。</td></tr>';
-let rows=[],loaded=false;
+let rows=[],sharedOK={},loaded=false;
 // 主辦人模式：stats.html?admin=密碼
 const KEY=new URLSearchParams(location.search).get('admin')||'';
 let adminOK=false,pending=0;
 const COLS=KEY?7:6;
 const listMsg=t=>$('#list').innerHTML=`<tr><td colspan="${COLS}" class="empty">${t}</td></tr>`;
 const amsg=(t,k)=>{const m=$('#amsg');m.textContent=t;m.className='msg '+(k||'')};
-if(KEY){$('#admin').hidden=false;$('#thead').insertAdjacentHTML('afterbegin','<th>確認</th>');$('table.orders').classList.add('adm')}
+if(KEY){$('#admin').hidden=false;$('#thead').insertAdjacentHTML('afterbegin','<th>確認</th>');$('#shead').insertAdjacentHTML('afterbegin','<th>確認</th>');$('#shared').classList.add('adm');$('table.orders').classList.add('adm')}
 
+function renderShared(){
+  const chk=s=>KEY?`<td class="chk"><input type="checkbox" data-shared="${esc(sharedKey(s))}" aria-label="確認 ${esc(s.n)}"${sharedOK[sharedKey(s)]?' checked':''}${adminOK?'':' disabled'}></td>`:'';
+  $('#slist').innerHTML=SHARED.length?SHARED.map(s=>`<tr${KEY&&sharedOK[sharedKey(s)]?' class="done"':''}>${chk(s)}<td>${esc(s.n)}${s.note?`<br><small class="hint" style="margin:0">${esc(s.note)}</small>`:''}</td><td>${s.q} 份</td><td style="white-space:nowrap">${money(s.p)}</td><td style="white-space:nowrap">${money(s.p*s.q)}</td></tr>`).join('')
+    +`<tr class="tot">${KEY?'<td></td>':''}<td>合計</td><td>${SHARED.reduce((x,s)=>x+s.q,0)} 份</td><td></td><td style="white-space:nowrap">${money(sharedTotal())}</td></tr>`
+    :`<tr><td colspan="${KEY?5:4}" class="empty">沒有另外加訂。</td></tr>`;
+  if(KEY){$('#sdone').textContent=SHARED.filter(s=>sharedOK[sharedKey(s)]).length;$('#sall').textContent=SHARED.length}
+}
 function render(){
+  renderShared();
   $('#total').textContent=rows.length;
   const max=Math.max(1,rows.length);
   const bar=(label,n)=>`<div class="ct"><span>${esc(label)}</span><span class="t"><i style="width:${Math.min(100,n/max*100)}%"></i></span><span class="v">${n}</span></div>`;
@@ -94,8 +100,8 @@ function render(){
 async function load(){
   if(!READY)return listMsg('尚未設定後端網址。');
   try{
-    const r=await fetchRows();if(pending)return; // 勾選送出中，先不要用舊資料蓋掉
-    rows=r;loaded=true;render();
+    const d=await fetchAll();if(pending)return; // 勾選送出中，先不要用舊資料蓋掉
+    rows=d.rows;sharedOK=d.shared;loaded=true;render();
     $('#updated').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+'・每 15 秒自動更新';
   }catch(e){if(!loaded)listMsg('暫時無法載入統計，請重新整理。')}
 }
@@ -108,6 +114,15 @@ $('#list').addEventListener('change',async e=>{
   catch(err){r.confirmed=!on;render();amsg(err.message==='notfound'?'這筆訂單已被刪除，請重新整理。':'儲存失敗，請稍後再試。','err')}
   finally{pending--}
 });
+$('#slist').addEventListener('change',async e=>{
+  const c=e.target.closest('input[data-shared]');if(!c)return;
+  const k=c.dataset.shared,on=c.checked;
+  if(on)sharedOK[k]=true;else delete sharedOK[k];render();pending++;
+  try{await post({action:'confirmShared',key:KEY,item:k,on});amsg('')}
+  catch(err){if(on)delete sharedOK[k];else sharedOK[k]=true;render();
+    amsg(err.message==='action'?'後端還是舊版：請到 Apps Script「管理部署作業」編輯原本的部署，版本選「新版本」。':'儲存失敗，請稍後再試。','err')}
+  finally{pending--}
+});
 async function auth(){
   if(!KEY||!READY)return;
   let why='';
@@ -116,10 +131,10 @@ async function auth(){
   if(why==='old')amsg('後端還是舊版：請到 Apps Script「管理部署作業」編輯原本的部署，版本選「新版本」。','err');
   else if(why==='key')amsg('主辦人密碼不正確：網址的密碼要和 Apps Script 裡的 ADMIN_KEY 完全一樣（改完 ADMIN_KEY 也要部署新版本）。','err');
   else if(why)amsg('暫時無法確認主辦人身分，請重新整理。','err');
-  if(loaded)render();
+  if(loaded)render();else renderShared();
 }
 
-load();auth();
+renderShared();load();auth();
 setInterval(()=>{if(!document.hidden)load()},POLL);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }

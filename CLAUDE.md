@@ -13,6 +13,7 @@
     - `{action:'save', old, data:{name, combo, picks, adds, memo, comboName, content, addsText, drinkText, amount}}`
     - `{action:'delete', name}`
     - `{action:'auth', key}`、`{action:'confirm', key, name, on}`：主辦人勾選「已確認」，key 要等於 `Code.gs` 的 `ADMIN_KEY`
+    - `{action:'confirmShared', key, item, on}`：勾選另外加訂；item 是 `sharedKey(s)`（品項｜份數｜單價），存在「另外加訂確認」分頁，`GET` 回傳 `shared:{item:true}`
   - 每次 `save` 都會清空該列「已確認」（訂單改過就要重新確認）
 - 用「姓名」當訂單 key；`localStorage['dinner-me']` 記住這台裝置的使用者。
 
